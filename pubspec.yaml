@@ -19,4 +19,9 @@ dependencies:
 flutter:
   uses-material-design: true
   assets:
-    -  assets/images/
+    - assets/images/
+    - assets/images/audio/
+    - assets/images/keyboard/
+    - assets/images/mic/
+    - assets/images/mouse/
+    - assets/images/mousepad/

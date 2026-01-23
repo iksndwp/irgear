@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../models/product.dart';
+import '../providers/cart_provider.dart';
 
 class ProductDetailSheet extends StatefulWidget {
   final Product product;
@@ -52,15 +54,7 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
               ),
               child: Column(
                 children: [
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                  _dragHandle(),
                   Expanded(
                     child: ListView(
                       controller: scrollController,
@@ -86,6 +80,19 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
           ],
         );
       },
+    );
+  }
+
+  // ================= DRAG HANDLE =================
+  Widget _dragHandle() {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      width: 40,
+      height: 4,
+      decoration: BoxDecoration(
+        color: Colors.grey.shade300,
+        borderRadius: BorderRadius.circular(2),
+      ),
     );
   }
 
@@ -143,8 +150,10 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.product.name,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        Text(
+          widget.product.name,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -152,15 +161,22 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
             color: Colors.deepPurple.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Text(widget.product.category,
-              style: const TextStyle(
-                  color: Colors.deepPurple, fontWeight: FontWeight.w600)),
+          child: Text(
+            widget.product.category,
+            style: const TextStyle(
+              color: Colors.deepPurple,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         Text(
-          rupiah.format(widget.product.price),
+          rupiah.format(widget.product.finalPrice),
           style: const TextStyle(
-              fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF2563EB),
+          ),
         ),
         const SizedBox(height: 16),
         Row(
@@ -173,8 +189,10 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                   ? () => setState(() => _quantity--)
                   : null,
             ),
-            Text('$_quantity',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              '$_quantity',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             IconButton(
               icon: const Icon(Icons.add),
               onPressed: () => setState(() => _quantity++),
@@ -205,8 +223,8 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
     return DefaultTabController(
       length: 3,
       child: Column(
-        children: const [
-          TabBar(
+        children: [
+          const TabBar(
             labelColor: Colors.deepPurple,
             tabs: [
               Tab(text: 'Description'),
@@ -215,17 +233,98 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
             ],
           ),
           SizedBox(
-            height: 280,
+            height: 300,
             child: TabBarView(
               children: [
-                _DescriptionTab(),
-                _SpecsTab(),
-                _ReviewsTab(),
+                _buildDescriptionTab(),
+                _buildSpecsTab(),
+                _buildReviewsTab(),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  // ================= DESCRIPTION =================
+  Widget _buildDescriptionTab() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        widget.product.description.isNotEmpty
+            ? widget.product.description
+            : 'No description available.',
+        style: const TextStyle(height: 1.5),
+      ),
+    );
+  }
+
+  // ================= SPECS =================
+  Widget _buildSpecsTab() {
+    final specs = widget.product.specifications;
+
+    if (specs.isEmpty) {
+      return const Center(child: Text('No specifications available.'));
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: specs.entries.map((e) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: Text(
+                  e.key,
+                  style: const TextStyle(color: Colors.grey),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  e.value,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // ================= REVIEWS =================
+  Widget _buildReviewsTab() {
+    final reviews = widget.product.reviews;
+
+    if (reviews.isEmpty) {
+      return const Center(child: Text('No reviews yet.'));
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: reviews.map((r) {
+        final name = r['name'] as String;
+        final rating = r['rating'] as int;
+        final comment = r['comment'] as String;
+
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(child: Text(name[0])),
+          title: Text(name),
+          subtitle: Text(comment),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(
+              rating,
+                  (_) => const Icon(Icons.star, size: 14, color: Colors.amber),
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -243,70 +342,43 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
             BoxShadow(
               blurRadius: 10,
               color: Colors.black.withValues(alpha: 0.1),
-            )
+            ),
           ],
         ),
-        child: ElevatedButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(
-            'Add to Cart • ${rupiah.format(widget.product.price * _quantity)}',
-          ),
-        ),
-      ),
-    );
-  }
-}
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF6A4EFD), // sama seperti Home & Cart
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            onPressed: () {
+              context.read<CartProvider>().addToCart(
+                widget.product,
+                quantity: _quantity,
+              );
 
-// ================= TABS CONTENT =================
-class _DescriptionTab extends StatelessWidget {
-  const _DescriptionTab();
+              Navigator.pop(context);
 
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Text('Product description here'),
-    );
-  }
-}
-
-class _SpecsTab extends StatelessWidget {
-  const _SpecsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('Specifications'));
-  }
-}
-
-class _ReviewsTab extends StatelessWidget {
-  const _ReviewsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> reviews = [
-      {'name': 'Alex', 'rating': 5, 'comment': 'Great!'},
-      {'name': 'Sarah', 'rating': 4, 'comment': 'Solid build'},
-    ];
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: reviews.map((r) {
-        final name = r['name'] as String;
-        final rating = r['rating'] as int;
-        return ListTile(
-          leading: CircleAvatar(child: Text(name[0])),
-          title: Text(name),
-          subtitle: Text(r['comment'] as String),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(
-              rating,
-                  (_) => const Icon(Icons.star, size: 14, color: Colors.amber),
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Cihuyy~ Masok Keranjang'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+            child: Text(
+              'Add to Cart • ${rupiah.format(widget.product.finalPrice * _quantity)}',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-        );
-      }).toList(),
-    );
+         ),
+       );
+    }
   }
-}
