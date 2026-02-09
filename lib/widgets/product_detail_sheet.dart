@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../providers/cart_provider.dart';
+
 
 import '../models/product.dart';
 
@@ -112,11 +115,12 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                 child: Image.asset(
                   img,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.grey.shade200,
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.image_not_supported, size: 48),
-                  ),
+                  errorBuilder: (_, __, ___) =>
+                      Container(
+                        color: Colors.grey.shade200,
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.image_not_supported, size: 48),
+                      ),
                 ),
               );
             }).toList(),
@@ -160,7 +164,9 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
         Text(
           rupiah.format(widget.product.price),
           style: const TextStyle(
-              fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2563EB)),
         ),
         const SizedBox(height: 16),
         Row(
@@ -243,11 +249,25 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
             BoxShadow(
               blurRadius: 10,
               color: Colors.black.withValues(alpha: 0.1),
-            )
+            ),
           ],
         ),
         child: ElevatedButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            context.read<CartProvider>().addToCart(
+              widget.product,
+              quantity: _quantity,
+            );
+
+            Navigator.pop(context);
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Cihuyy~ Masok Keranjang'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
           child: Text(
             'Add to Cart • ${rupiah.format(widget.product.price * _quantity)}',
           ),

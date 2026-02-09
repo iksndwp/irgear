@@ -1,37 +1,47 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import '../models/product.dart';
 
-class CartProvider with ChangeNotifier {
-  final List<Product> _items = [];
+class CartItem {
+  final Product product;
+  int quantity;
 
-  List<Product> get items => [..._items];
+  CartItem({
+    required this.product,
+    this.quantity = 1,
+  });
+}
 
-  int get itemCount => _items.length;
+class CartProvider extends ChangeNotifier {
+  final List<CartItem> _items = [];
 
-  double get totalPrice {
-    double total = 0;
-    for (var product in _items) {
-      total += product.price;
+  List<CartItem> get items => _items;
+
+  void addToCart(Product product, {int quantity = 1}) {
+    final index = _items.indexWhere(
+          (item) => item.product.id == product.id,
+    );
+
+    if (index >= 0) {
+      _items[index].quantity += quantity;
+    } else {
+      _items.add(
+        CartItem(product: product, quantity: quantity),
+      );
+    }
+
+    notifyListeners();
+  }
+
+  void removeItem(CartItem item) {
+    _items.remove(item);
+    notifyListeners();
+  }
+
+  int get totalPrice {
+    int total = 0;
+    for (var item in _items) {
+      total += item.product.price * item.quantity;
     }
     return total;
-  }
-
-  void addProduct(Product product) {
-    _items.add(product);
-    notifyListeners();
-  }
-
-  void removeProduct(Product product) {
-    _items.remove(product);
-    notifyListeners();
-  }
-
-  void clearCart() {
-    _items.clear();
-    notifyListeners();
-  }
-
-  void checkout() {
-    clearCart();
   }
 }

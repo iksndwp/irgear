@@ -5,11 +5,11 @@ import 'providers/cart_provider.dart';
 import 'screens/home_screen.dart';
 
 void main() {
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => CartProvider(),
-      child: const MyApp(),
-    ),
+  MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => CartProvider()),
+    ],
+    child: const MyApp(),
   );
 }
 
@@ -29,3 +29,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
