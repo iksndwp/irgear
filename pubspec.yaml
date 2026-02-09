@@ -15,6 +15,8 @@ dependencies:
   carousel_slider: ^5.0.0
   smooth_page_indicator: ^1.1.0
   flutter_lints: ^3.0.1
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
 
 flutter:
   uses-material-design: true
@@ -25,3 +27,15 @@ flutter:
     - assets/images/mic/
     - assets/images/mouse/
     - assets/images/mousepad/
+
+flutter_icons:
+  android: true
+  image_path: "assets/icon/icon_ir.png"
+
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: "assets/icon/icon_ir.png"
+
+  android_12:
+    color: "#FFFFFF"
+    image: "assets/icon/icon_ir.png"
