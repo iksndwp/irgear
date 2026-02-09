@@ -11,11 +11,12 @@ class CartItem {
   });
 }
 
-class CartProvider extends ChangeNotifier {
+class CartProvider with ChangeNotifier {
   final List<CartItem> _items = [];
 
   List<CartItem> get items => _items;
 
+  // ================= ADD =================
   void addToCart(Product product, {int quantity = 1}) {
     final index = _items.indexWhere(
           (item) => item.product.id == product.id,
@@ -28,20 +29,49 @@ class CartProvider extends ChangeNotifier {
         CartItem(product: product, quantity: quantity),
       );
     }
-
     notifyListeners();
   }
 
-  void removeItem(CartItem item) {
-    _items.remove(item);
+  // ================= REMOVE =================
+  void removeItem(String productId) {
+    _items.removeWhere((item) => item.product.id == productId);
     notifyListeners();
   }
 
-  int get totalPrice {
-    int total = 0;
-    for (var item in _items) {
-      total += item.product.price * item.quantity;
+  // ================= QTY =================
+  void increaseQty(String productId) {
+    final item = _items.firstWhere(
+          (item) => item.product.id == productId,
+    );
+    item.quantity++;
+    notifyListeners();
+  }
+
+  void decreaseQty(String productId) {
+    final index = _items.indexWhere(
+          (item) => item.product.id == productId,
+    );
+
+    if (index >= 0) {
+      if (_items[index].quantity > 1) {
+        _items[index].quantity--;
+      } else {
+        _items.removeAt(index);
+      }
+      notifyListeners();
     }
-    return total;
+  }
+
+  // ================= TOTAL =================
+  int get subtotal {
+    return _items.fold(
+      0,
+          (sum, item) => sum + (item.product.finalPrice * item.quantity),
+    );
+  }
+
+  void clearCart() {
+    _items.clear();
+    notifyListeners();
   }
 }

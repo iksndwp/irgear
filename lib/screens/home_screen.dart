@@ -1,10 +1,12 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:carousel_slider/carousel_slider.dart';
 
 import '../data/dummy_products.dart';
 import '../models/product.dart';
 import '../widgets/product_card.dart';
-import '../providers/cart_provider.dart';
+import 'new_arrival_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,172 +16,187 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String? selectedCategory;
-  String searchQuery = '';
-
-  final ScrollController _scrollController = ScrollController();
-
   // ==========================
-  // FILTERED PRODUCTS
+  // DATA SOURCE (sementara)
   // ==========================
-  List<Product> get filteredProducts {
-    List<Product> result = dummyProducts;
 
-    if (selectedCategory != null) {
-      result = result.where((p) => p.category == selectedCategory).toList();
-    }
-
-    if (searchQuery.isNotEmpty) {
-      final query = searchQuery.toLowerCase();
-      result = result.where((p) {
-        return p.name.toLowerCase().contains(query) ||
-            p.category.toLowerCase().contains(query);
-      }).toList();
-    }
-
-    return result;
+  List<Product> get bestDeals {
+    return dummyProducts
+        .where((p) => p.isDiscount)
+        .take(5)
+        .toList();
   }
+
+  List<Product> get bestProducts {
+    final products = [...dummyProducts];
+
+    products.sort(
+          (a, b) => b.sold.compareTo(a.sold),
+    );
+
+    return products.take(5).toList();
+  }
+
+  List<Product> get newArrivals {
+    const newArrivalIds = [
+      'k2',
+      'a3',
+      'mic1',
+      'm2',
+    ];
+
+    return dummyProducts
+        .where((p) => newArrivalIds.contains(p.id))
+        .toList();
+  }
+
+  // ==========================
+  // UI
+  // ==========================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FB),
-      body: NestedScrollView(
-        controller: _scrollController,
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverAppBar(
-              pinned: true,
-              backgroundColor: const Color(0xFF6A4EFD),
-              title: const Text(
-                'IR Gear Beta',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
+      body: CustomScrollView(
+        slivers: [
+          // ================= APP BAR =================
+          SliverAppBar(
+            pinned: true,
+            backgroundColor: const Color(0xFFFFFFFF),
+            title: const Text(
+              'IR Gear',
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
+          ),
 
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _StickySearchHeaderDelegate(
-                searchQuery: searchQuery,
-                onSearchChanged: (v) => setState(() => searchQuery = v),
-                onClearSearch: () => setState(() => searchQuery = ''),
-                onCartPressed: () => _showCartMessage(context),
-              ),
-            ),
-          ];
-        },
-        body: _buildBody(),
+          // ================= ADS CAROUSEL =================
+          SliverToBoxAdapter(
+            child: _buildAdsCarousel(),
+          ),
+
+          // ================= BEST DEALS =================
+          _buildSectionTitle('Best Deals 🔥'),
+          SliverToBoxAdapter(
+            child: _buildHorizontalList(bestDeals),
+          ),
+
+          // ================= NEW ARRIVAL =================
+          SliverToBoxAdapter(
+            child: _buildNewArrivalBanner(context),
+          ),
+
+          // ================= BEST PRODUCTS =================
+          _buildSectionTitle('Best Products'),
+          SliverToBoxAdapter(
+            child: _buildHorizontalList(bestProducts),
+          ),
+
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 32),
+          ),
+        ],
       ),
     );
   }
 
   // ==========================
-  // BODY
+  // ADS CAROUSEL (FIXED SIZE)
   // ==========================
-  Widget _buildBody() {
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
-            child: _buildCategoryFilter(),
-          ),
-        ),
-
-        if (searchQuery.isEmpty) ...[
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(left: 16, bottom: 12),
-              child: Text(
-                'Best Deals 🔥',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(child: _buildHorizontalProducts()),
-        ],
-
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(left: 16, bottom: 12, top: 16),
-            child: Text(
-              'Best Products',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.70,
-            ),
-            delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                return ProductCard(product: filteredProducts[index]);
-              },
-              childCount: filteredProducts.length,
-            ),
-          ),
-        ),
-
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-      ],
-    );
-  }
-
-  // ==========================
-  // CATEGORY FILTER
-  // ==========================
-  Widget _buildCategoryFilter() {
-    final categories = [
-      'Keyboard',
-      'Mouse',
-      'Audio',
-      'Microphone',
-      'Mousepad',
+  Widget _buildAdsCarousel() {
+    final ads = [
+      {
+        'title': 'Gaming Gear Sale',
+        'subtitle': 'Up to 30% OFF',
+      },
+      {
+        'title': 'Mechanical Keyboard Week',
+        'subtitle': 'Feel the real switch',
+      },
+      {
+        'title': 'Upgrade Your Setup',
+        'subtitle': 'Pro gear starts here',
+      },
     ];
 
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        itemBuilder: (_, index) {
-          final category = categories[index];
-          final isSelected = selectedCategory == category;
-
-          return _CategoryChip(
-            label: category,
-            isSelected: isSelected,
-            onTap: () {
-              setState(() {
-                selectedCategory =
-                isSelected ? null : category; // toggle
-              });
-            },
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: CarouselSlider(
+        options: CarouselOptions(
+          height: 150,
+          // ✅ ukuran FIX
+          viewportFraction: 0.9,
+          autoPlay: true,
+          autoPlayInterval: const Duration(seconds: 4),
+          enableInfiniteScroll: true,
+        ),
+        items: ads.map((ad) {
+          return SizedBox(
+            height: 150,
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF1E2A78),
+                    Color(0xFF3A4ED5),
+                  ],
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ad['title']!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    ad['subtitle']!,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
-        },
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemCount: categories.length,
+        }).toList(),
       ),
     );
   }
 
   // ==========================
-  // BEST DEALS
+  // SECTION TITLE
   // ==========================
-  Widget _buildHorizontalProducts() {
-    final products = filteredProducts.take(5).toList();
+  SliverToBoxAdapter _buildSectionTitle(String title) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
 
-    if (products.isEmpty) {
-      return const SizedBox(height: 245);
-    }
-
+  // ==========================
+  // HORIZONTAL PRODUCT LIST
+  // ==========================
+  Widget _buildHorizontalList(List<Product> products) {
     return SizedBox(
       height: 245,
       child: ListView.builder(
@@ -196,155 +213,63 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showCartMessage(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cart screen coming soon'),
-        duration: Duration(seconds: 1),
-      ),
-    );
-  }
-}
-
-//
-// ===============================
-// STICKY SEARCH HEADER
-// ===============================
-class _StickySearchHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final String searchQuery;
-  final ValueChanged<String> onSearchChanged;
-  final VoidCallback onClearSearch;
-  final VoidCallback onCartPressed;
-
-  _StickySearchHeaderDelegate({
-    required this.searchQuery,
-    required this.onSearchChanged,
-    required this.onClearSearch,
-    required this.onCartPressed,
-  });
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      color: const Color(0xFFF7F7FB),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 8,
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search products...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: searchQuery.isNotEmpty
-                    ? IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: onClearSearch,
-                )
-                    : null,
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
+  // ==========================
+  // NEW ARRIVAL BANNER (CLICKABLE)
+  // ==========================
+  Widget _buildNewArrivalBanner(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    NewArrivalScreen(
+                      products: newArrivals, // ✅ WAJIB
+                    ),
               ),
-              onChanged: onSearchChanged,
+            );
+          },
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF101D70),
+                  Color(0xFF2B3FAF),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-
-          // CART BUTTON + BADGE
-          Expanded(
-            flex: 2,
-            child: Consumer<CartProvider>(
-              builder: (context, cart, _) {
-                return IconButton(
-                  onPressed: onCartPressed,
-                  icon: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Icon(
-                        Icons.shopping_cart_outlined,
-                        color: Color(0xFF6A4EFD),
-                      ),
-                      if (cart.items.isNotEmpty)
-                        Positioned(
-                          right: -4,
-                          top: -4,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: Colors.red,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              cart.items.length.toString(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+            child: const Padding(
+              padding: EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'NEW ARRIVAL',
+                    style: TextStyle(
+                      color: Colors.amber,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                );
-              },
+                  SizedBox(height: 6),
+                  Text(
+                    'Discover the latest\nmechanical gear',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      height: 1.2,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  double get maxExtent => 72;
-  @override
-  double get minExtent => 72;
-
-  @override
-  bool shouldRebuild(covariant _StickySearchHeaderDelegate oldDelegate) {
-    return searchQuery != oldDelegate.searchQuery;
-  }
-}
-
-//
-// ===============================
-// CATEGORY CHIP
-// ===============================
-class _CategoryChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _CategoryChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF6B4EFF) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? Colors.transparent : Colors.grey.shade300,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.black87,
-            fontWeight: FontWeight.w500,
           ),
         ),
       ),
